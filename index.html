@@ -2278,6 +2278,13 @@
         }
       }
 
+      function localBackendBase() {
+        const path = location.pathname
+          .replace(/\/index\.html?$/i, "")
+          .replace(/\/+$/, "");
+        return `${location.origin}${path}`;
+      }
+
       function resizeInput() {
         ui.input.style.height = "auto";
         const height = Math.min(140, Math.max(100, ui.input.scrollHeight));
@@ -2310,7 +2317,7 @@
       function setRoute(base, backend = false) {
         state.backend = base;
         ui.routeDot.classList.toggle("ready", true);
-        if (backend && base === location.origin) {
+        if (backend && base === localBackendBase()) {
           ui.routeText.textContent = "本机中转 · 不落盘";
           ui.privacyCopy.textContent = "视频只作为数据流经过本机中转，不会写进服务器硬盘。";
         } else if (backend) {
@@ -2346,7 +2353,7 @@
           return;
         }
         if (/^https?:$/.test(location.protocol)) {
-          const localBase = location.origin;
+          const localBase = localBackendBase();
           if (await checkBackend(localBase)) {
             setRoute(localBase, true);
             log("检测到同源的不落盘中转服务。");
