@@ -1,0 +1,2950 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#dfe9df">
+  <meta name="description" content="拾帧：从一条小红书分享链接里，取回你喜欢的视频片段或声音。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2314221a'/%3E%3Cpath d='M25 19v26l21-13z' fill='%23dcf66a'/%3E%3C/svg%3E">
+  <title>拾帧 · 把喜欢的片段留在本地</title>
+  <style>
+    :root {
+      --ink: #14221a;
+      --ink-soft: #42574a;
+      --mist: #dfe9df;
+      --paper: #f7fbf4;
+      --paper-deep: #eef4ea;
+      --line: rgba(20, 34, 26, 0.16);
+      --orange: #ff5c35;
+      --orange-deep: #df3f1c;
+      --lime: #dcf66a;
+      --blue: #2859e8;
+      --white: #fff;
+      --shadow: 0 26px 70px rgba(23, 44, 31, 0.14);
+      --radius-xl: 34px;
+      --radius-lg: 24px;
+      --radius-md: 17px;
+      --display: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --utility: "SFMono-Regular", "Cascadia Code", "Roboto Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html {
+      min-width: 320px;
+      background: var(--mist);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 14%, rgba(255, 255, 255, 0.9) 0 8%, transparent 30%),
+        linear-gradient(135deg, #e8f0e4 0%, var(--mist) 54%, #d6e7e4 100%);
+      font-family: var(--body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .page-shell {
+      position: relative;
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    .page-shell::before {
+      position: fixed;
+      z-index: -1;
+      top: 15vh;
+      right: -16vw;
+      width: 43vw;
+      aspect-ratio: 1;
+      border: 1px solid rgba(20, 34, 26, 0.1);
+      border-radius: 48% 52% 43% 57%;
+      content: "";
+      transform: rotate(18deg);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: inherit;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      position: relative;
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 12px;
+      color: var(--paper);
+      background: var(--ink);
+      transform: rotate(-3deg);
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--lime);
+      content: "";
+    }
+
+    .brand-mark::before {
+      top: 7px;
+      left: 6px;
+      box-shadow: 0 18px 0 var(--lime);
+    }
+
+    .brand-mark::after {
+      top: 7px;
+      right: 6px;
+      box-shadow: 0 18px 0 var(--lime);
+    }
+
+    .brand-mark svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(247, 251, 244, 0.62);
+      font-family: var(--utility);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(12px);
+    }
+
+    .route-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #8a998e;
+      box-shadow: 0 0 0 4px rgba(138, 153, 142, 0.14);
+    }
+
+    .route-dot.ready {
+      background: #28a45f;
+      box-shadow: 0 0 0 4px rgba(40, 164, 95, 0.14);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.22fr) minmax(300px, 0.78fr);
+      align-items: center;
+      gap: clamp(28px, 5vw, 72px);
+      min-height: 470px;
+      padding: 64px 0 48px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 20px;
+      color: var(--ink-soft);
+      font-family: var(--utility);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 30px;
+      height: 2px;
+      background: var(--orange);
+      content: "";
+    }
+
+    h1 {
+      max-width: 740px;
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(48px, 7.2vw, 92px);
+      font-weight: 900;
+      letter-spacing: -0.075em;
+      line-height: 0.98;
+    }
+
+    h1 span {
+      position: relative;
+      display: inline-block;
+      z-index: 0;
+      margin-top: 6px;
+      color: var(--paper);
+      text-shadow: 0 1px 0 var(--ink);
+    }
+
+    h1 span::before {
+      position: absolute;
+      z-index: -1;
+      inset: 9% -2% 4% -2%;
+      border-radius: 9px 14px 8px 12px;
+      background: var(--ink);
+      content: "";
+      transform: rotate(-1.4deg);
+    }
+
+    .hero-copy > p {
+      max-width: 560px;
+      margin: 27px 0 0;
+      color: var(--ink-soft);
+      font-size: clamp(15px, 1.6vw, 18px);
+      line-height: 1.8;
+    }
+
+    .hero-art {
+      position: relative;
+      width: min(100%, 390px);
+      aspect-ratio: 0.95;
+      margin-left: auto;
+      isolation: isolate;
+    }
+
+    .frame-card {
+      position: absolute;
+      overflow: hidden;
+      border: 1px solid rgba(20, 34, 26, 0.16);
+      border-radius: 30px;
+      box-shadow: 0 22px 44px rgba(23, 44, 31, 0.15);
+    }
+
+    .frame-back {
+      inset: 7% 3% 12% 16%;
+      background: var(--blue);
+      transform: rotate(8deg);
+    }
+
+    .frame-back::after {
+      position: absolute;
+      inset: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 20px;
+      content: "";
+    }
+
+    .frame-main {
+      inset: 10% 12% 5% 4%;
+      padding: 20px;
+      background: var(--orange);
+      transform: rotate(-5deg);
+    }
+
+    .frame-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #31120a;
+      font-family: var(--utility);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .frame-spools {
+      display: flex;
+      gap: 3px;
+    }
+
+    .frame-spools i {
+      display: block;
+      width: 12px;
+      height: 5px;
+      border-radius: 99px;
+      background: #31120a;
+    }
+
+    .frame-picture {
+      position: absolute;
+      inset: 52px 20px 78px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 17px;
+      background:
+        linear-gradient(145deg, transparent 48%, rgba(20, 34, 26, 0.9) 49% 51%, transparent 52%),
+        linear-gradient(35deg, var(--lime) 0 42%, #f7f2dc 42% 63%, var(--blue) 63%);
+    }
+
+    .frame-picture::before {
+      width: 78px;
+      height: 78px;
+      border: 18px solid var(--ink);
+      border-right-color: var(--paper);
+      border-radius: 50%;
+      content: "";
+      transform: rotate(-25deg);
+    }
+
+    .frame-caption {
+      position: absolute;
+      right: 21px;
+      bottom: 20px;
+      left: 21px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      color: #31120a;
+    }
+
+    .frame-caption strong {
+      font-family: var(--display);
+      font-size: 24px;
+      letter-spacing: -0.05em;
+    }
+
+    .frame-caption span {
+      font-family: var(--utility);
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .art-label {
+      position: absolute;
+      z-index: 3;
+      right: -5%;
+      bottom: 3%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: var(--ink);
+      background: var(--lime);
+      box-shadow: 0 12px 30px rgba(23, 44, 31, 0.18);
+      font-family: var(--utility);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      transform: rotate(4deg);
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      align-items: stretch;
+      overflow: hidden;
+      border: 1px solid rgba(20, 34, 26, 0.12);
+      border-radius: var(--radius-xl);
+      background: rgba(247, 251, 244, 0.83);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+    }
+
+    .composer {
+      padding: clamp(24px, 4vw, 44px);
+    }
+
+    .panel-kicker {
+      margin: 0 0 14px;
+      color: var(--ink-soft);
+      font-family: var(--utility);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .composer h2,
+    .result-heading h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(28px, 3.3vw, 40px);
+      font-weight: 900;
+      letter-spacing: -0.055em;
+      line-height: 1.15;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 30px 0 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field-label span {
+      color: #718176;
+      font-family: var(--utility);
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .link-box {
+      position: relative;
+      border: 1.5px solid rgba(20, 34, 26, 0.2);
+      border-radius: var(--radius-md);
+      background: var(--white);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .link-box:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(40, 89, 232, 0.1);
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 112px;
+      padding: 17px 18px 52px;
+      resize: vertical;
+      border: 0;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    textarea::placeholder {
+      color: #97a49a;
+    }
+
+    .link-tools {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      left: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .link-tools > * {
+      pointer-events: auto;
+    }
+
+    .text-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 10px;
+      color: var(--ink-soft);
+      background: transparent;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .text-button:hover {
+      color: var(--ink);
+      background: var(--paper-deep);
+    }
+
+    .text-button svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .clear-button {
+      color: #7e8d82;
+    }
+
+    .mode-fieldset {
+      min-width: 0;
+      margin: 25px 0 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .mode-fieldset legend {
+      width: 100%;
+      margin-bottom: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .mode-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .mode-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 78px;
+      padding: 13px;
+      border: 1.5px solid rgba(20, 34, 26, 0.15);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.58);
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+
+    .mode-option:hover .mode-card {
+      transform: translateY(-2px);
+    }
+
+    .mode-option input:focus-visible + .mode-card {
+      outline: 3px solid rgba(40, 89, 232, 0.28);
+      outline-offset: 2px;
+    }
+
+    .mode-option input:checked + .mode-card {
+      border-color: var(--ink);
+      background: var(--paper);
+      box-shadow: inset 0 -4px 0 var(--lime);
+    }
+
+    .mode-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 13px;
+      color: var(--paper);
+      background: var(--ink);
+    }
+
+    .mode-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .mode-option:nth-child(2) .mode-icon {
+      background: var(--orange);
+    }
+
+    .mode-copy {
+      display: grid;
+      gap: 4px;
+    }
+
+    .mode-copy strong {
+      font-size: 14px;
+    }
+
+    .mode-copy small {
+      color: #748177;
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .parse-button,
+    .primary-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 15px;
+      color: var(--paper);
+      background: var(--ink);
+      box-shadow: 0 12px 24px rgba(20, 34, 26, 0.17);
+      font-size: 15px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+    }
+
+    .parse-button {
+      width: 100%;
+      margin-top: 18px;
+    }
+
+    .parse-button:hover:not(:disabled),
+    .primary-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(20, 34, 26, 0.22);
+    }
+
+    .parse-button:active:not(:disabled),
+    .primary-action:active {
+      transform: translateY(0);
+    }
+
+    .parse-button:disabled {
+      cursor: wait;
+      opacity: 0.66;
+    }
+
+    .parse-button svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .spinner {
+      display: none;
+      width: 17px;
+      height: 17px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 700ms linear infinite;
+    }
+
+    .is-loading .spinner {
+      display: block;
+    }
+
+    .is-loading .button-icon {
+      display: none;
+    }
+
+    .privacy-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 14px 4px 0;
+      color: #627067;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .privacy-note svg {
+      flex: 0 0 auto;
+      width: 14px;
+      height: 14px;
+      margin-top: 2px;
+    }
+
+    .advanced {
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .advanced summary {
+      padding-top: 15px;
+      color: #617066;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .advanced-body {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding-top: 12px;
+    }
+
+    .advanced input {
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: 0;
+      background: white;
+      font-family: var(--utility);
+      font-size: 10px;
+    }
+
+    .advanced input:focus {
+      border-color: var(--blue);
+    }
+
+    .advanced button {
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .advanced-help {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: #78867c;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .result-panel {
+      position: relative;
+      display: flex;
+      min-height: 620px;
+      flex-direction: column;
+      padding: clamp(24px, 4vw, 42px);
+      color: var(--paper);
+      background:
+        radial-gradient(circle at 94% 5%, rgba(220, 246, 106, 0.22), transparent 28%),
+        var(--ink);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .result-panel::after {
+      position: absolute;
+      z-index: -1;
+      right: -90px;
+      bottom: -120px;
+      width: 340px;
+      height: 340px;
+      border: 1px solid rgba(247, 251, 244, 0.12);
+      border-radius: 44% 56% 52% 48%;
+      content: "";
+      transform: rotate(25deg);
+    }
+
+    .result-panel .panel-kicker {
+      color: #a8b8ab;
+    }
+
+    .empty-state {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      padding: 34px 0 8px;
+    }
+
+    .empty-ticket {
+      position: relative;
+      width: min(100%, 330px);
+      margin: 0 auto 34px;
+      padding: 19px;
+      border: 1px dashed rgba(247, 251, 244, 0.28);
+      border-radius: 22px;
+      background: rgba(247, 251, 244, 0.045);
+      transform: rotate(-2deg);
+    }
+
+    .empty-ticket::before,
+    .empty-ticket::after {
+      position: absolute;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      content: "";
+      transform: translateY(-50%);
+    }
+
+    .empty-ticket::before {
+      left: -11px;
+    }
+
+    .empty-ticket::after {
+      right: -11px;
+    }
+
+    .ticket-screen {
+      display: grid;
+      aspect-ratio: 16 / 10;
+      place-items: center;
+      border-radius: 13px;
+      background:
+        linear-gradient(135deg, rgba(220, 246, 106, 0.17), rgba(40, 89, 232, 0.23)),
+        rgba(255, 255, 255, 0.04);
+    }
+
+    .ticket-screen svg {
+      width: 48px;
+      height: 48px;
+      color: var(--lime);
+    }
+
+    .ticket-lines {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .ticket-lines i {
+      display: block;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(247, 251, 244, 0.18);
+    }
+
+    .ticket-lines i:last-child {
+      background: rgba(220, 246, 106, 0.32);
+    }
+
+    .empty-copy {
+      max-width: 370px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .empty-copy strong {
+      display: block;
+      margin-bottom: 10px;
+      font-family: var(--display);
+      font-size: 23px;
+      letter-spacing: -0.04em;
+    }
+
+    .empty-copy span {
+      color: #aab8ad;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .status-box {
+      display: none;
+      padding: 20px 0 0;
+    }
+
+    .status-box.visible {
+      display: block;
+    }
+
+    .status-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .status-light {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 0 5px rgba(220, 246, 106, 0.12);
+      animation: pulse 1.25s ease-in-out infinite;
+    }
+
+    .status-box[data-state="error"] .status-light {
+      background: var(--orange);
+      box-shadow: 0 0 0 5px rgba(255, 92, 53, 0.13);
+      animation: none;
+    }
+
+    .status-box[data-state="done"] .status-light {
+      animation: none;
+    }
+
+    .status-box h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 24px;
+      letter-spacing: -0.04em;
+    }
+
+    .status-box > p {
+      min-height: 47px;
+      margin: 0 0 20px;
+      color: #aab8ad;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .steps {
+      display: grid;
+      gap: 11px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #718379;
+      font-family: var(--utility);
+      font-size: 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .step-dot {
+      display: grid;
+      width: 20px;
+      height: 20px;
+      place-items: center;
+      border: 1px solid rgba(247, 251, 244, 0.18);
+      border-radius: 50%;
+      font-size: 9px;
+    }
+
+    .steps li.active {
+      color: var(--paper);
+    }
+
+    .steps li.active .step-dot {
+      border-color: var(--lime);
+      color: var(--ink);
+      background: var(--lime);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .steps li.done {
+      color: #c6d2c8;
+    }
+
+    .steps li.done .step-dot {
+      border-color: transparent;
+      color: var(--ink);
+      background: #a9c0ad;
+    }
+
+    .error-help {
+      display: none;
+      margin-top: 22px;
+      padding: 14px;
+      border: 1px solid rgba(255, 92, 53, 0.3);
+      border-radius: 13px;
+      color: #e9d2c9;
+      background: rgba(255, 92, 53, 0.09);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .status-box[data-state="error"] .error-help {
+      display: block;
+    }
+
+    .result-card {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding-top: 24px;
+    }
+
+    .result-card.visible {
+      display: flex;
+      animation: rise 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    }
+
+    .media-stage {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 1px solid rgba(247, 251, 244, 0.13);
+      border-radius: 19px;
+      background: #0a130e;
+    }
+
+    .media-stage video,
+    .media-stage img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .media-stage img {
+      object-fit: cover;
+    }
+
+    .media-tag {
+      position: absolute;
+      top: 11px;
+      left: 11px;
+      padding: 6px 9px;
+      border-radius: 99px;
+      color: var(--ink);
+      background: var(--lime);
+      font-family: var(--utility);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .result-meta {
+      padding: 18px 2px 0;
+    }
+
+    .result-meta h3 {
+      display: -webkit-box;
+      margin: 0;
+      overflow: hidden;
+      font-family: var(--display);
+      font-size: clamp(22px, 2.5vw, 29px);
+      letter-spacing: -0.04em;
+      line-height: 1.35;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .result-byline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px 12px;
+      margin-top: 11px;
+      color: #9eb0a3;
+      font-size: 11px;
+    }
+
+    .result-byline span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .result-byline span + span::before {
+      width: 3px;
+      height: 3px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #607267;
+      content: "";
+    }
+
+    .result-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 24px;
+    }
+
+    .primary-action {
+      width: 100%;
+      color: var(--ink);
+      background: var(--lime);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+    }
+
+    .primary-action[hidden],
+    .secondary-action[hidden],
+    .stop-action[hidden] {
+      display: none;
+    }
+
+    .primary-action svg,
+    .secondary-action svg,
+    .stop-action svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .stop-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 54px;
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 15px;
+      color: #351208;
+      background: var(--orange);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 160ms ease, filter 160ms ease;
+    }
+
+    .stop-action:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .stop-action:disabled {
+      cursor: wait;
+      opacity: 0.72;
+    }
+
+    .text-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+
+    .mode-option:has(input:disabled) {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .secondary-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid rgba(247, 251, 244, 0.17);
+      border-radius: 13px;
+      color: #c4d0c6;
+      background: rgba(247, 251, 244, 0.045);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-action:hover {
+      background: rgba(247, 251, 244, 0.09);
+    }
+
+    .audio-player {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 13px;
+      background: rgba(247, 251, 244, 0.08);
+    }
+
+    .audio-player.visible {
+      display: block;
+    }
+
+    .audio-player audio {
+      display: block;
+      width: 100%;
+      height: 34px;
+    }
+
+    .diagnostics {
+      margin-top: 15px;
+      color: #90a196;
+      font-family: var(--utility);
+      font-size: 9px;
+      line-height: 1.7;
+    }
+
+    .diagnostics summary {
+      cursor: pointer;
+    }
+
+    .diagnostics pre {
+      max-height: 150px;
+      margin: 8px 0 0;
+      padding: 10px;
+      overflow: auto;
+      border: 1px solid rgba(247, 251, 244, 0.1);
+      border-radius: 9px;
+      color: #afc0b3;
+      background: rgba(0, 0, 0, 0.18);
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .feasibility-note {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 17px;
+      margin-top: 24px;
+      padding: 0 6px;
+      color: #53655a;
+      font-size: 12px;
+      line-height: 1.75;
+    }
+
+    .stamp {
+      display: grid;
+      width: 76px;
+      height: 76px;
+      place-items: center;
+      border: 1.5px solid rgba(20, 34, 26, 0.4);
+      border-radius: 50%;
+      font-family: var(--utility);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      line-height: 1.4;
+      text-align: center;
+      text-transform: uppercase;
+      transform: rotate(-7deg);
+    }
+
+    .feasibility-note strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      right: 18px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      max-width: min(360px, calc(100vw - 36px));
+      padding: 12px 15px;
+      border-radius: 13px;
+      color: var(--paper);
+      background: var(--ink);
+      box-shadow: 0 16px 40px rgba(20, 34, 26, 0.25);
+      font-size: 12px;
+      line-height: 1.5;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(40, 89, 232, 0.4);
+      outline-offset: 3px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      50% { opacity: 0.55; }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr 0.68fr;
+        min-height: 410px;
+        padding-top: 52px;
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .result-panel {
+        min-height: 540px;
+      }
+
+      .empty-state {
+        min-height: 460px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page-shell {
+        width: min(100% - 24px, 560px);
+        padding: 16px 0 30px;
+      }
+
+      .brand {
+        font-size: 15px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .route-badge {
+        max-width: 54vw;
+        min-height: 30px;
+        padding: 6px 9px;
+        overflow: hidden;
+        font-size: 8px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding: 58px 4px 38px;
+      }
+
+      .eyebrow {
+        margin-bottom: 16px;
+        font-size: 9px;
+      }
+
+      h1 {
+        max-width: 440px;
+        font-size: clamp(47px, 15.5vw, 70px);
+      }
+
+      .hero-copy > p {
+        max-width: 410px;
+        margin-top: 22px;
+        font-size: 14px;
+      }
+
+      .hero-art {
+        width: min(72vw, 300px);
+        margin: -10px 0 -20px auto;
+      }
+
+      .art-label {
+        right: 0;
+      }
+
+      .frame-caption strong {
+        font-size: 20px;
+      }
+
+      .workbench {
+        border-radius: 25px;
+      }
+
+      .composer {
+        padding: 25px 18px 26px;
+      }
+
+      .composer h2,
+      .result-heading h2 {
+        font-size: 29px;
+      }
+
+      .field-label {
+        margin-top: 24px;
+      }
+
+      textarea {
+        min-height: 118px;
+        padding-right: 14px;
+        padding-bottom: 55px;
+        padding-left: 14px;
+        font-size: 16px;
+      }
+
+      .mode-card {
+        min-height: 88px;
+        padding: 11px;
+      }
+
+      .mode-icon {
+        width: 37px;
+        height: 37px;
+      }
+
+      .result-panel {
+        min-height: 570px;
+        padding: 29px 18px 25px;
+      }
+
+      .empty-state {
+        min-height: 470px;
+      }
+
+      .empty-ticket {
+        width: min(88%, 310px);
+      }
+
+      .primary-action,
+      .parse-button {
+        min-height: 56px;
+      }
+
+      .feasibility-note {
+        grid-template-columns: 1fr;
+        padding: 0 5px;
+      }
+
+      .stamp {
+        width: 64px;
+        height: 64px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mode-card {
+        min-height: 68px;
+      }
+    }
+
+    /* Compact workspace layout for frequent use. */
+    :root {
+      --ink: #18231d;
+      --ink-soft: #5c6a62;
+      --mist: #f2f4f1;
+      --paper: #ffffff;
+      --paper-deep: #f5f7f5;
+      --line: #dce3dd;
+      --orange: #e95532;
+      --lime: #e4f2e9;
+      --blue: #2859e8;
+      --display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow: 0 12px 32px rgba(24, 35, 29, 0.07);
+      --radius-xl: 20px;
+    }
+
+    html,
+    body {
+      background: #f2f4f1;
+    }
+
+    .page-shell {
+      width: min(1120px, calc(100% - 32px));
+      padding: 18px 0 36px;
+    }
+
+    .page-shell::before {
+      display: none;
+    }
+
+    .topbar {
+      min-height: 38px;
+    }
+
+    .brand {
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 750;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      transform: none;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      display: none;
+    }
+
+    .brand-mark svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .route-badge {
+      min-height: 30px;
+      padding: 5px 10px;
+      border-color: var(--line);
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.76);
+      font-size: 9px;
+      letter-spacing: 0;
+      box-shadow: none;
+    }
+
+    .route-dot {
+      width: 6px;
+      height: 6px;
+      box-shadow: none;
+    }
+
+    .hero {
+      display: none;
+    }
+
+    .intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 28px 2px 16px;
+    }
+
+    .intro .eyebrow {
+      display: block;
+      margin: 0 0 7px;
+      color: #28705a;
+      font-family: var(--body);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+    }
+
+    .intro .eyebrow::before {
+      display: none;
+    }
+
+    .intro h1 {
+      max-width: none;
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: clamp(27px, 3.2vw, 36px);
+      font-weight: 760;
+      letter-spacing: -0.045em;
+      line-height: 1.2;
+    }
+
+    .intro-note {
+      max-width: 340px;
+      margin: 0 0 4px;
+      color: #758179;
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: right;
+    }
+
+    .workbench {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      border-color: var(--line);
+      border-radius: var(--radius-xl);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      backdrop-filter: none;
+    }
+
+    .composer {
+      padding: 26px 28px 24px;
+    }
+
+    .panel-kicker {
+      margin-bottom: 8px;
+      color: #28705a;
+      font-family: var(--body);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.05em;
+      text-transform: none;
+    }
+
+    .composer h2,
+    .result-heading h2 {
+      font-family: var(--body);
+      font-size: 23px;
+      font-weight: 750;
+      letter-spacing: -0.035em;
+      line-height: 1.3;
+    }
+
+    .field-label {
+      margin: 20px 0 8px;
+      font-size: 12px;
+    }
+
+    .field-label span {
+      color: #869188;
+      font-family: var(--body);
+      font-size: 10px;
+    }
+
+    .link-box {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #d5ddd7;
+      border-radius: 12px;
+      background: #fcfdfc;
+    }
+
+    .link-box:focus-within {
+      border-color: #28705a;
+      box-shadow: 0 0 0 3px rgba(40, 112, 90, 0.1);
+    }
+
+    textarea {
+      min-height: 100px;
+      max-height: 140px;
+      padding: 14px 14px 7px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .link-tools {
+      position: static;
+      padding: 2px 7px 7px;
+    }
+
+    .text-button {
+      min-height: 32px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+
+    .mode-fieldset {
+      margin-top: 18px;
+    }
+
+    .mode-fieldset legend {
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .mode-grid {
+      gap: 8px;
+    }
+
+    .mode-card {
+      min-height: 64px;
+      gap: 10px;
+      padding: 10px;
+      border-color: #dce3dd;
+      border-radius: 12px;
+      background: #fff;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .mode-option:hover .mode-card {
+      transform: none;
+    }
+
+    .mode-option input:checked + .mode-card {
+      border-color: #28705a;
+      background: #f4f9f6;
+      box-shadow: inset 0 0 0 1px #28705a;
+    }
+
+    .mode-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      color: #28705a;
+      background: #eaf3ee;
+    }
+
+    .mode-option:nth-child(2) .mode-icon {
+      color: #bc472a;
+      background: #fff0ea;
+    }
+
+    .mode-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .mode-copy {
+      gap: 2px;
+    }
+
+    .mode-copy strong {
+      font-size: 13px;
+    }
+
+    .mode-copy small {
+      color: #768279;
+      font-size: 10px;
+    }
+
+    .parse-button,
+    .primary-action {
+      min-height: 48px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      color: #fff;
+      background: #22624f;
+      box-shadow: none;
+      font-size: 14px;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+
+    .parse-button {
+      margin-top: 13px;
+    }
+
+    .parse-button:hover:not(:disabled),
+    .primary-action:hover {
+      background: #194f3f;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .privacy-note {
+      margin-top: 11px;
+      color: #748078;
+      font-size: 10px;
+    }
+
+    .advanced {
+      margin-top: 13px;
+    }
+
+    .advanced summary {
+      padding-top: 12px;
+      font-size: 10px;
+    }
+
+    .result-panel {
+      min-height: 550px;
+      padding: 26px 28px 22px;
+      border-left: 1px solid var(--line);
+      color: var(--ink);
+      background: #f1f4f1;
+      isolation: auto;
+    }
+
+    .result-panel::after {
+      display: none;
+    }
+
+    .result-panel .panel-kicker {
+      color: #28705a;
+    }
+
+    .empty-state {
+      min-height: 450px;
+      padding: 24px 0 12px;
+    }
+
+    .empty-ticket {
+      display: none;
+    }
+
+    .empty-copy {
+      max-width: 290px;
+    }
+
+    .empty-copy strong {
+      margin-bottom: 7px;
+      font-family: var(--body);
+      font-size: 19px;
+      font-weight: 720;
+      letter-spacing: -0.025em;
+    }
+
+    .empty-copy span {
+      color: #78847c;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .status-box {
+      padding-top: 12px;
+    }
+
+    .status-head {
+      margin-bottom: 12px;
+    }
+
+    .status-light {
+      background: #21845f;
+      box-shadow: 0 0 0 4px rgba(33, 132, 95, 0.1);
+    }
+
+    .status-box h3 {
+      font-family: var(--body);
+      font-size: 20px;
+      font-weight: 730;
+      letter-spacing: -0.025em;
+    }
+
+    .status-box > p {
+      min-height: 42px;
+      margin-bottom: 16px;
+      color: #6c7971;
+      font-size: 12px;
+    }
+
+    .steps {
+      gap: 9px;
+    }
+
+    .steps li {
+      color: #879289;
+      font-family: var(--body);
+      font-size: 11px;
+    }
+
+    .step-dot {
+      border-color: #ccd5ce;
+      background: #f8faf8;
+    }
+
+    .steps li.active {
+      color: var(--ink);
+    }
+
+    .steps li.active .step-dot {
+      border-color: #28705a;
+      color: #fff;
+      background: #28705a;
+    }
+
+    .steps li.done {
+      color: #53635a;
+    }
+
+    .steps li.done .step-dot {
+      color: #fff;
+      background: #6b9b89;
+    }
+
+    .error-help {
+      border-color: #efc5b9;
+      color: #86351f;
+      background: #fff4f0;
+    }
+
+    .result-card {
+      padding-top: 10px;
+    }
+
+    .media-stage {
+      aspect-ratio: 16 / 9;
+      border-color: #d5ddd7;
+      border-radius: 12px;
+      background: #18231d;
+    }
+
+    .media-tag {
+      top: 9px;
+      left: 9px;
+      color: #164c3a;
+      background: #dff3e8;
+    }
+
+    .result-meta {
+      padding-top: 15px;
+    }
+
+    .result-meta h3 {
+      font-family: var(--body);
+      font-size: 20px;
+      font-weight: 730;
+      letter-spacing: -0.025em;
+    }
+
+    .result-byline {
+      color: #6e7b73;
+    }
+
+    .result-actions {
+      gap: 8px;
+      margin-top: 0;
+      padding-top: 18px;
+    }
+
+    .secondary-action {
+      min-height: 42px;
+      border-color: #d3dcd5;
+      border-radius: 11px;
+      color: #34443a;
+      background: #fff;
+      font-size: 11px;
+    }
+
+    .secondary-action:hover {
+      background: #f7faf7;
+    }
+
+    .stop-action {
+      min-height: 48px;
+      border-radius: 12px;
+      box-shadow: none;
+    }
+
+    .audio-player {
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+    }
+
+    .diagnostics {
+      margin-top: 12px;
+      color: #77837b;
+    }
+
+    .diagnostics pre {
+      border-color: #d9e0da;
+      color: #4f5d54;
+      background: #fff;
+    }
+
+    .toast {
+      border-radius: 10px;
+      background: #1e2c24;
+      box-shadow: 0 10px 28px rgba(24, 35, 29, 0.18);
+    }
+
+    @media (max-width: 820px) {
+      .page-shell {
+        width: min(100% - 24px, 640px);
+        padding: 14px 0 26px;
+      }
+
+      .intro {
+        display: block;
+        margin: 24px 2px 14px;
+      }
+
+      .intro h1 {
+        font-size: clamp(25px, 7.8vw, 32px);
+      }
+
+      .intro-note {
+        margin-top: 8px;
+        text-align: left;
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+        border-radius: 16px;
+      }
+
+      .composer {
+        padding: 21px 17px 20px;
+      }
+
+      .composer h2 {
+        font-size: 22px;
+      }
+
+      .mode-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .mode-card {
+        min-height: 64px;
+      }
+
+      .parse-button,
+      .primary-action {
+        min-height: 50px;
+      }
+
+      .result-panel {
+        min-height: 250px;
+        padding: 22px 17px 20px;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+      }
+
+      .empty-state {
+        min-height: 160px;
+        padding: 26px 0 12px;
+      }
+
+      .status-box {
+        padding-top: 6px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="拾帧首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </span>
+        <span>拾帧</span>
+      </a>
+      <div class="route-badge" id="routeBadge" title="当前连接方式">
+        <i class="route-dot" id="routeDot"></i>
+        <span id="routeText">正在检查解析路线</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="pageTitle">
+        <div>
+          <p class="eyebrow">小红书链接解析</p>
+          <h1 id="pageTitle">粘贴链接，取回视频或声音</h1>
+        </div>
+        <p class="intro-note">支持 App 分享链接和 xhslink 短链，无需登录。</p>
+      </section>
+
+      <section class="workbench" aria-label="链接解析工具">
+        <div class="composer">
+          <p class="panel-kicker">解析链接</p>
+          <h2>粘贴小红书分享链接</h2>
+
+          <label class="field-label" for="urlInput">
+            链接或整段分享文字
+            <span>自动识别链接</span>
+          </label>
+          <div class="link-box">
+            <textarea id="urlInput" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴小红书分享链接或整段分享文字"></textarea>
+            <div class="link-tools">
+              <button class="text-button" id="pasteBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/>
+                </svg>
+                粘贴
+              </button>
+              <button class="text-button clear-button" id="clearBtn" type="button">清空</button>
+            </div>
+          </div>
+
+          <fieldset class="mode-fieldset">
+            <legend>导出内容</legend>
+            <div class="mode-grid">
+              <label class="mode-option">
+                <input type="radio" name="outputMode" value="video" checked>
+                <span class="mode-card">
+                  <span class="mode-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 10 4-2v8l-4-2z"/>
+                    </svg>
+                  </span>
+                  <span class="mode-copy">
+                    <strong>视频</strong>
+                    <small>保存原视频</small>
+                  </span>
+                </span>
+              </label>
+              <label class="mode-option">
+                <input type="radio" name="outputMode" value="audio">
+                <span class="mode-card">
+                  <span class="mode-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
+                    </svg>
+                  </span>
+                  <span class="mode-copy">
+                    <strong>声音</strong>
+                    <small>提取为 M4A 音频</small>
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button class="parse-button" id="parseBtn" type="button">
+            <span class="spinner" aria-hidden="true"></span>
+            <svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+            <span id="parseButtonText">解析并保存视频</span>
+          </button>
+
+          <p class="privacy-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span id="privacyCopy">视频只作为数据流经过中转，不会写进服务器硬盘。</span>
+          </p>
+
+          <details class="advanced">
+            <summary>连接设置（部署到静态网站时使用）</summary>
+            <div class="advanced-body">
+              <input id="relayInput" type="url" inputmode="url" autocomplete="off" placeholder="https://你的解析服务.example">
+              <button id="saveRelayBtn" type="button">保存</button>
+              <p class="advanced-help">纯静态页面没有服务器路由。填写一个提供 <code>/api/resolve</code> 与 <code>/api/media</code> 的中转地址；它只转发数据，不保存文件。</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="result-panel" id="resultPanel">
+          <p class="panel-kicker">解析结果</p>
+          <h2 class="sr-only">解析结果</h2>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-ticket" aria-hidden="true">
+              <div class="ticket-screen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>
+                </svg>
+              </div>
+              <div class="ticket-lines"><i></i><i></i></div>
+            </div>
+            <div class="empty-copy">
+              <strong>结果会显示在这里</strong>
+              <span>贴入链接并选择视频或声音，开始解析。</span>
+            </div>
+          </div>
+
+          <div class="status-box" id="statusBox" data-state="working" aria-live="polite">
+            <div class="status-head">
+              <i class="status-light" aria-hidden="true"></i>
+              <h3 id="statusTitle">正在读懂这条链接</h3>
+            </div>
+            <p id="statusText">先从分享文字里找出真正的链接。</p>
+            <ol class="steps" id="steps">
+              <li data-step="0"><span class="step-dot">1</span><span>识别分享链接</span></li>
+              <li data-step="1"><span class="step-dot">2</span><span>读取笔记内容</span></li>
+              <li data-step="2"><span class="step-dot">3</span><span>找到可用媒体</span></li>
+              <li data-step="3"><span class="step-dot">4</span><span>准备交给浏览器</span></li>
+            </ol>
+            <div class="error-help" id="errorHelp"></div>
+          </div>
+
+          <div class="result-card" id="resultCard">
+            <div class="media-stage">
+              <video id="previewVideo" controls playsinline preload="metadata" hidden></video>
+              <img id="previewImage" alt="" hidden>
+              <span class="media-tag" id="mediaTag">已找到视频</span>
+            </div>
+            <div class="result-meta">
+              <h3 id="resultTitle">笔记标题</h3>
+              <div class="result-byline">
+                <span id="resultAuthor">作者</span>
+                <span id="resultDuration">视频</span>
+              </div>
+            </div>
+            <div class="audio-player" id="audioPlayer">
+              <audio id="audioPreview" controls></audio>
+            </div>
+            <div class="result-actions">
+              <a class="primary-action" id="downloadLink" href="#" download>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/>
+                </svg>
+                <span id="downloadLabel">保存视频</span>
+              </a>
+              <button class="primary-action" id="extractBtn" type="button" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>
+                </svg>
+                <span id="extractLabel">提取音轨并保存</span>
+              </button>
+              <button class="stop-action" id="stopExtractBtn" type="button" hidden>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2"/>
+                </svg>
+                <span id="stopExtractLabel">停止录制并保存</span>
+              </button>
+              <button class="secondary-action" id="localPickBtn" type="button" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+                </svg>
+                用已保存的视频提取
+              </button>
+              <input id="localVideoInput" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
+            </div>
+            <details class="diagnostics">
+              <summary>解析记录</summary>
+              <pre id="diagnosticsOutput"></pre>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const state = {
+        backend: "",
+        item: null,
+        mode: "video",
+        logs: [],
+        busy: false,
+        audioBusy: false,
+        audioStop: null,
+        objectUrls: [],
+      };
+
+      const ui = {
+        input: $("#urlInput"),
+        pasteBtn: $("#pasteBtn"),
+        clearBtn: $("#clearBtn"),
+        parseBtn: $("#parseBtn"),
+        parseButtonText: $("#parseButtonText"),
+        relayInput: $("#relayInput"),
+        saveRelayBtn: $("#saveRelayBtn"),
+        routeDot: $("#routeDot"),
+        routeText: $("#routeText"),
+        privacyCopy: $("#privacyCopy"),
+        emptyState: $("#emptyState"),
+        statusBox: $("#statusBox"),
+        statusTitle: $("#statusTitle"),
+        statusText: $("#statusText"),
+        errorHelp: $("#errorHelp"),
+        steps: $$("#steps li"),
+        resultCard: $("#resultCard"),
+        previewVideo: $("#previewVideo"),
+        previewImage: $("#previewImage"),
+        mediaTag: $("#mediaTag"),
+        resultTitle: $("#resultTitle"),
+        resultAuthor: $("#resultAuthor"),
+        resultDuration: $("#resultDuration"),
+        downloadLink: $("#downloadLink"),
+        downloadLabel: $("#downloadLabel"),
+        extractBtn: $("#extractBtn"),
+        extractLabel: $("#extractLabel"),
+        stopExtractBtn: $("#stopExtractBtn"),
+        stopExtractLabel: $("#stopExtractLabel"),
+        localPickBtn: $("#localPickBtn"),
+        localVideoInput: $("#localVideoInput"),
+        audioPlayer: $("#audioPlayer"),
+        audioPreview: $("#audioPreview"),
+        diagnosticsOutput: $("#diagnosticsOutput"),
+        toast: $("#toast"),
+      };
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let toastTimer;
+
+      function toast(message) {
+        clearTimeout(toastTimer);
+        ui.toast.textContent = message;
+        ui.toast.classList.add("visible");
+        toastTimer = setTimeout(() => ui.toast.classList.remove("visible"), 2600);
+      }
+
+      function log(message) {
+        const time = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+        state.logs.push(`[${time}] ${message}`);
+        ui.diagnosticsOutput.textContent = state.logs.join("\n");
+      }
+
+      function cleanBase(value) {
+        const trimmed = String(value || "").trim().replace(/\/+$/, "");
+        if (!trimmed) return "";
+        try {
+          const parsed = new URL(trimmed);
+          if (!/^https?:$/.test(parsed.protocol)) return "";
+          return parsed.href.replace(/\/+$/, "");
+        } catch {
+          return "";
+        }
+      }
+
+      function resizeInput() {
+        ui.input.style.height = "auto";
+        const height = Math.min(140, Math.max(100, ui.input.scrollHeight));
+        ui.input.style.height = `${height}px`;
+      }
+
+      function extractUrl(text) {
+        const value = String(text || "").trim();
+        const match = value.match(/https?:\/\/[^\s<>"'，。！？）)】]+/i);
+        if (!match) return null;
+        try {
+          const parsed = new URL(match[0].replace(/[),.;!?]+$/, ""));
+          const allowed = ["xhslink.com", "xiaohongshu.com", "rednote.com"];
+          if (!allowed.some((host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`))) {
+            return { error: "目前只支持小红书分享链接，换一条再试试。" };
+          }
+          parsed.protocol = "https:";
+          return { url: parsed.href };
+        } catch {
+          return { error: "这段文字里有链接，但格式不完整。" };
+        }
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        ui.parseButtonText.textContent = mode === "audio" ? "解析并提取声音" : "解析并保存视频";
+        if (state.item) renderResult(state.item);
+      }
+
+      function setRoute(base, backend = false) {
+        state.backend = base;
+        ui.routeDot.classList.toggle("ready", true);
+        if (backend && base === location.origin) {
+          ui.routeText.textContent = "本机中转 · 不落盘";
+          ui.privacyCopy.textContent = "视频只作为数据流经过本机中转，不会写进服务器硬盘。";
+        } else if (backend) {
+          ui.routeText.textContent = "自定义中转 · 不落盘";
+          ui.privacyCopy.textContent = "请求会经过你填写的解析服务；请只使用你信任的地址。";
+        } else {
+          ui.routeText.textContent = "浏览器直连 · 实验";
+          ui.privacyCopy.textContent = "当前尝试由浏览器直接读取小红书，能否成功取决于站点的跨域策略。";
+        }
+      }
+
+      async function checkBackend(base, timeout = 2600) {
+        if (!base) return false;
+        try {
+          const response = await fetch(`${base}/api/health`, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(timeout),
+          });
+          if (!response.ok) return false;
+          const body = await response.json();
+          return body?.ok === true;
+        } catch {
+          return false;
+        }
+      }
+
+      async function detectRoute() {
+        const saved = cleanBase(localStorage.getItem("shizhen-relay") || "");
+        if (saved) {
+          ui.relayInput.value = saved;
+          setRoute(saved, true);
+          log(`使用自定义中转：${saved}`);
+          return;
+        }
+        if (/^https?:$/.test(location.protocol)) {
+          const localBase = location.origin;
+          if (await checkBackend(localBase)) {
+            setRoute(localBase, true);
+            log("检测到同源的不落盘中转服务。");
+            return;
+          }
+        }
+        setRoute("", false);
+        log("没有检测到解析服务，将尝试浏览器直连。");
+      }
+
+      function setProgress(index, title, detail) {
+        ui.statusBox.classList.add("visible");
+        ui.emptyState.style.display = "none";
+        ui.resultCard.classList.remove("visible");
+        ui.statusBox.dataset.state = "working";
+        ui.statusTitle.textContent = title;
+        ui.statusText.textContent = detail;
+        ui.steps.forEach((item, current) => {
+          item.classList.toggle("done", current < index);
+          item.classList.toggle("active", current === index);
+          const dot = $(".step-dot", item);
+          dot.textContent = current < index ? "✓" : String(current + 1);
+        });
+      }
+
+      function setError(title, detail, help, code = "") {
+        ui.statusBox.classList.add("visible");
+        ui.statusBox.dataset.state = "error";
+        ui.emptyState.style.display = "none";
+        ui.resultCard.classList.remove("visible");
+        ui.statusTitle.textContent = title;
+        ui.statusText.textContent = detail;
+        ui.errorHelp.textContent = help;
+        ui.steps.forEach((item) => item.classList.remove("active"));
+        log(`失败${code ? ` ${code}` : ""}：${detail}`);
+      }
+
+      async function requestBackend(base, input) {
+        const response = await fetch(`${base}/api/resolve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: input }),
+          signal: AbortSignal.timeout(35_000),
+        });
+        let body = null;
+        try {
+          body = await response.json();
+        } catch {
+          throw Object.assign(new Error("解析服务没有返回有效数据"), { code: "BAD_RESPONSE" });
+        }
+        if (!response.ok || !body?.ok) {
+          throw Object.assign(
+            new Error(body?.error?.message || `解析服务返回了 ${response.status}`),
+            { code: body?.error?.code || "BACKEND_ERROR" },
+          );
+        }
+        return body.data;
+      }
+
+      function clientExtractAssignment(html, marker) {
+        const start = html.indexOf(marker);
+        if (start < 0) return null;
+        let cursor = start + marker.length;
+        while (/\s/.test(html[cursor])) cursor += 1;
+        if (html[cursor] !== "=") return null;
+        cursor += 1;
+        while (/\s/.test(html[cursor])) cursor += 1;
+        if (html[cursor] !== "{") return null;
+        let depth = 0;
+        let quote = "";
+        let escaped = false;
+        for (let index = cursor; index < html.length; index += 1) {
+          const char = html[index];
+          if (quote) {
+            if (escaped) escaped = false;
+            else if (char === "\\") escaped = true;
+            else if (char === quote) quote = "";
+            continue;
+          }
+          if (char === '"' || char === "'") quote = char;
+          else if (char === "{") depth += 1;
+          else if (char === "}") {
+            depth -= 1;
+            if (depth === 0) return html.slice(cursor, index + 1);
+          }
+        }
+        return null;
+      }
+
+      function clientCollectNotes(value, found = [], seen = new Set(), depth = 0) {
+        if (!value || typeof value !== "object" || depth > 12 || seen.has(value)) return found;
+        seen.add(value);
+        if ((value.noteId || value.note_id) && (value.video || value.imageList || value.image_list)) found.push(value);
+        for (const child of Object.values(value)) clientCollectNotes(child, found, seen, depth + 1);
+        return found;
+      }
+
+      function clientNormalize(note, finalUrl) {
+        const video = note.video || {};
+        const groups = video.media?.stream || {};
+        const urls = [];
+        for (const codec of ["h264", "h265", "av1"]) {
+          for (const item of groups[codec] || []) {
+            if (item.masterUrl) urls.push(item.masterUrl);
+          }
+        }
+        if (video.consumer?.originVideoKey) {
+          urls.push(`https://sns-video-bd.xhscdn.com/${video.consumer.originVideoKey}`);
+        }
+        const cover = note.imageList?.[0]?.urlDefault || note.imageList?.[0]?.url || video.image?.firstFrame || "";
+        return {
+          noteId: note.noteId || note.note_id || "",
+          title: note.title || note.displayTitle || "未命名笔记",
+          author: { name: note.user?.nickname || note.user?.nickName || "小红书作者" },
+          cover,
+          duration: Math.round(Number(video.duration || 0) * 1000),
+          type: video.media || video.consumer || urls.length ? "video" : "images",
+          videoUrl: urls[0] || "",
+          images: (note.imageList || []).map((item) => item.urlDefault || item.url).filter(Boolean),
+          sourceUrl: finalUrl,
+          streams: urls.map((url) => ({ url })),
+        };
+      }
+
+      async function directResolve(url) {
+        log(`尝试浏览器直接读取：${url}`);
+        let response;
+        try {
+          response = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20_000) });
+        } catch (error) {
+          throw Object.assign(new Error("浏览器无法读取小红书页面"), {
+            code: "BROWSER_CORS",
+            cause: error,
+          });
+        }
+        const html = await response.text();
+        if (/\/login|\/404/.test(response.url) || /当前笔记暂时无法浏览|你访问的页面不见了/.test(html)) {
+          throw Object.assign(new Error("这条链接已失效，或小红书要求重新登录后再打开。"), { code: "NOTE_UNAVAILABLE" });
+        }
+        const source =
+          clientExtractAssignment(html, "window.__INITIAL_STATE__") ||
+          clientExtractAssignment(html, "window.__INITIAL_SSR_STATE__");
+        if (!source) {
+          throw Object.assign(new Error("页面已读回，但没有找到笔记数据；小红书可能更新了页面结构。"), { code: "PAGE_FORMAT" });
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(source.replace(/([:\[,])\s*undefined(?=\s*[,}\]])/g, "$1null"));
+        } catch {
+          throw Object.assign(new Error("小红书页面里的数据格式发生了变化。"), { code: "PAGE_FORMAT" });
+        }
+        const notes = clientCollectNotes(parsed);
+        const note = notes.find((item) => (item.video?.media || item.video?.consumer)) || notes[0];
+        if (!note) throw Object.assign(new Error("没有在页面里找到这条笔记。"), { code: "PAGE_FORMAT" });
+        const item = clientNormalize(note, response.url);
+        if (item.type === "video" && !item.videoUrl) {
+          throw Object.assign(new Error("找到了视频笔记，但没有读到视频流。"), { code: "NO_PLAYABLE_STREAM" });
+        }
+        return { ...item, diagnostics: { transport: "browser-direct", finalUrl: response.url } };
+      }
+
+      function mediaUrl(rawUrl, options = {}) {
+        if (!rawUrl) return "";
+        if (state.backend && state.item?.diagnostics?.transport === "server-relay") {
+          const args = new URLSearchParams({ url: rawUrl });
+          if (options.name) args.set("name", options.name);
+          if (options.download) args.set("download", "1");
+          return `${state.backend}/api/media?${args.toString()}`;
+        }
+        return rawUrl;
+      }
+
+      function filenameFor(item, extension) {
+        const base = String(item?.title || "小红书片段")
+          .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, "-")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 58) || "小红书片段";
+        return `${base}${extension}`;
+      }
+
+      function formatDuration(ms) {
+        if (!ms) return "视频笔记";
+        const seconds = Math.max(1, Math.round(ms / 1000));
+        const minutes = Math.floor(seconds / 60);
+        const rest = String(seconds % 60).padStart(2, "0");
+        return minutes ? `${minutes}:${rest}` : `${rest} 秒`;
+      }
+
+      function clearMedia() {
+        ui.previewVideo.pause();
+        ui.previewVideo.removeAttribute("src");
+        ui.previewVideo.load();
+        ui.previewImage.removeAttribute("src");
+        ui.audioPreview.pause();
+        ui.audioPreview.removeAttribute("src");
+        ui.audioPlayer.classList.remove("visible");
+        for (const url of state.objectUrls) URL.revokeObjectURL(url);
+        state.objectUrls = [];
+      }
+
+      function renderResult(item) {
+        clearMedia();
+        ui.emptyState.style.display = "none";
+        ui.statusBox.classList.remove("visible");
+        ui.resultCard.classList.add("visible");
+        ui.resultTitle.textContent = item.title || "未命名笔记";
+        ui.resultAuthor.textContent = item.author?.name || "小红书作者";
+        ui.resultDuration.textContent = formatDuration(item.duration);
+        ui.localPickBtn.hidden = state.mode !== "audio";
+
+        if (item.type === "video") {
+          const isBackend = item.diagnostics?.transport === "server-relay";
+          ui.previewVideo.hidden = false;
+          ui.previewImage.hidden = true;
+          ui.previewVideo.crossOrigin = isBackend ? "" : "anonymous";
+          ui.previewVideo.src = mediaUrl(item.videoUrl);
+          ui.mediaTag.textContent = state.mode === "audio" ? "已找到视频音轨" : "已找到视频";
+        } else {
+          ui.previewVideo.hidden = true;
+          ui.previewImage.hidden = false;
+          const image = item.cover || item.images?.[0] || "";
+          ui.previewImage.src = image;
+          ui.previewImage.alt = item.title ? `${item.title} 的封面` : "笔记封面";
+          ui.mediaTag.textContent = "这条笔记是图文";
+        }
+
+        const videoMode = state.mode === "video";
+        ui.downloadLink.hidden = !videoMode;
+        ui.extractBtn.hidden = videoMode || item.type !== "video";
+        if (videoMode) {
+          if (item.type === "video") {
+            ui.downloadLink.href = mediaUrl(item.videoUrl, {
+              name: filenameFor(item, ".mp4"),
+              download: true,
+            });
+            ui.downloadLink.download = filenameFor(item, ".mp4");
+            ui.downloadLink.target = item.diagnostics?.transport === "server-relay" ? "_self" : "_blank";
+            ui.downloadLabel.textContent = "保存视频";
+          } else {
+            const image = item.cover || item.images?.[0] || "#";
+            ui.downloadLink.href = mediaUrl(image, {
+              name: filenameFor(item, ".jpg"),
+              download: true,
+            });
+            ui.downloadLink.download = filenameFor(item, ".jpg");
+            ui.downloadLink.target = item.diagnostics?.transport === "server-relay" ? "_self" : "_blank";
+            ui.downloadLabel.textContent = "打开封面图";
+          }
+        } else if (item.type !== "video") {
+          ui.extractBtn.hidden = false;
+          ui.extractBtn.disabled = true;
+          ui.extractLabel.textContent = "图文笔记没有音轨";
+        } else {
+          ui.extractBtn.disabled = false;
+          ui.extractLabel.textContent = "提取音轨并保存";
+        }
+        ui.errorHelp.style.display = "none";
+        ui.diagnosticsOutput.textContent = state.logs.join("\n");
+      }
+
+      async function parseLink() {
+        if (state.busy || state.audioBusy) return;
+        const extracted = extractUrl(ui.input.value);
+        if (!extracted?.url) {
+          toast(extracted?.error || "先贴入一条小红书分享链接");
+          ui.input.focus();
+          return;
+        }
+        state.logs = [];
+        state.busy = true;
+        state.item = null;
+        clearMedia();
+        ui.parseBtn.disabled = true;
+        ui.parseBtn.classList.add("is-loading");
+        ui.parseButtonText.textContent = "正在取回";
+        ui.diagnosticsOutput.textContent = "";
+        setProgress(0, "正在读懂这条链接", "已从分享文字里找出小红书链接。");
+        log(`识别到分享链接：${extracted.url}`);
+
+        try {
+          await sleep(180);
+          setProgress(1, "正在读取笔记内容", "请求已发出，正在等待小红书返回这条笔记。");
+          let item;
+          if (state.backend) {
+            item = await requestBackend(state.backend, ui.input.value);
+            log("不落盘中转成功读取笔记数据。");
+          } else {
+            item = await directResolve(extracted.url);
+            log("浏览器直连读取成功。");
+          }
+          setProgress(2, "正在整理可用的媒体", "已经读到这条笔记，正在检查视频流。");
+          await sleep(180);
+          if (item.type === "video" && !item.videoUrl) {
+            throw Object.assign(new Error("笔记里没有可读取的视频流。"), { code: "NO_PLAYABLE_STREAM" });
+          }
+          setProgress(3, "已经拿到，准备交给你", state.mode === "audio" ? "视频流可用。点击右侧按钮后，会在本机提取声音。" : "视频流可用，可以预览并保存到设备。");
+          await sleep(260);
+          state.item = item;
+          log(`读取完成：${item.type === "video" ? "视频笔记" : "图文笔记"}，${item.streams?.length || 0} 个媒体候选。`);
+          renderResult(item);
+          if (window.matchMedia("(max-width: 900px)").matches) {
+            ui.resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } catch (error) {
+          const code = error.code || "UNKNOWN";
+          let title = "这次没有取回来";
+          let help = "可以换一条刚从小红书 App 里复制的完整分享链接再试。";
+          if (code === "BROWSER_CORS" || code === "TYPE_ERROR" || /Failed to fetch/i.test(error.message)) {
+            title = "小红书没有向纯浏览器开放读取权限";
+            help = "这是浏览器跨域限制，不是链接格式问题。纯静态页面无法绕过；可以打开“连接设置”，填写一个只转发、不存储的中转地址。";
+          } else if (code === "NOTE_UNAVAILABLE") {
+            title = "这条笔记需要新的分享参数";
+            help = "从小红书 App 重新点“分享 → 复制链接”，把生成的整段文字直接粘进来。旧链接即使还能打开，也可能不再返回媒体。";
+          } else if (code === "PAGE_FORMAT") {
+            title = "小红书页面结构可能变了";
+            help = "链接已经读到，但媒体数据换了存放方式。把这条测试记录发给我，我会按新页面更新解析器。";
+          } else if (code === "NO_PLAYABLE_STREAM") {
+            title = "找到了笔记，但没有可下载的视频流";
+            help = "可能是图文笔记、受保护内容，或视频尚未处理完成。可以换一条视频再试。";
+          }
+          setProgress(1, "读取中断", error.message);
+          setError(title, error.message, help, code);
+          log(`错误详情：${error.stack || error.message}`);
+        } finally {
+          state.busy = false;
+          ui.parseBtn.disabled = false;
+          ui.parseBtn.classList.remove("is-loading");
+          ui.parseButtonText.textContent = state.mode === "audio" ? "解析并提取声音" : "解析并保存视频";
+        }
+      }
+
+      function supportedAudioMime() {
+        const types = [
+          ["audio/mp4;codecs=mp4a.40.2", ".m4a"],
+          ["audio/webm;codecs=opus", ".webm"],
+          ["audio/ogg;codecs=opus", ".ogg"],
+          ["audio/mp4", ".m4a"],
+          ["audio/webm", ".webm"],
+        ];
+        for (const [mime, extension] of types) {
+          if (window.MediaRecorder?.isTypeSupported?.(mime)) return { mime, extension };
+        }
+        return { mime: "", extension: ".webm" };
+      }
+
+      async function extractAudioFromSource(sourceUrl, title, isObjectUrl = false) {
+        if (state.audioBusy) return;
+        if (!("MediaRecorder" in window) || !("AudioContext" in window || "webkitAudioContext" in window)) {
+          setError("这个浏览器不能在本机提取音轨", "缺少 MediaRecorder 或 Web Audio 能力。", "可以先保存视频，再用手机相册或电脑剪辑工具提取声音。", "AUDIO_UNSUPPORTED");
+          return;
+        }
+        state.audioBusy = true;
+        ui.extractBtn.disabled = true;
+        ui.extractLabel.textContent = "正在准备音轨…";
+        ui.stopExtractBtn.hidden = true;
+        ui.stopExtractBtn.disabled = false;
+        ui.stopExtractLabel.textContent = "停止录制并保存";
+        ui.localPickBtn.disabled = true;
+        ui.clearBtn.disabled = true;
+        $$('input[name="outputMode"]').forEach((radio) => {
+          radio.disabled = true;
+        });
+
+        const video = document.createElement("video");
+        video.preload = "auto";
+        video.playsInline = true;
+        video.src = sourceUrl;
+        video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:-10px";
+        if (!isObjectUrl) video.crossOrigin = "anonymous";
+        document.body.append(video);
+
+        let context;
+        let source;
+        let recorder;
+        let stream;
+        let wakeLock;
+        let settled = false;
+        let resolveStop;
+        const stopSignal = new Promise((resolve) => {
+          resolveStop = resolve;
+        });
+        state.audioStop = () => {
+          if (settled) return;
+          ui.stopExtractBtn.disabled = true;
+          ui.stopExtractLabel.textContent = "正在结束录制…";
+          resolveStop("stopped");
+        };
+        const cleanup = () => {
+          video.pause();
+          video.remove();
+          recorder?.stream?.getTracks().forEach((track) => track.stop());
+          stream?.getTracks().forEach((track) => track.stop());
+          source?.disconnect();
+          context?.close?.().catch(() => {});
+          wakeLock?.release?.().catch(() => {});
+        };
+
+        try {
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("视频加载超时")), 30_000);
+            video.addEventListener("loadedmetadata", () => {
+              clearTimeout(timer);
+              resolve();
+            }, { once: true });
+            video.addEventListener("error", () => {
+              clearTimeout(timer);
+              reject(new Error("浏览器无法读取这段视频的音频数据"));
+            }, { once: true });
+          });
+
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          context = new AudioContextClass();
+          await context.resume();
+          source = context.createMediaElementSource(video);
+          const destination = context.createMediaStreamDestination();
+          source.connect(destination);
+          stream = destination.stream;
+          if (!stream.getAudioTracks().length) throw new Error("视频里没有发现可用音轨");
+
+          const audio = supportedAudioMime();
+          const options = audio.mime ? { mimeType: audio.mime } : undefined;
+          recorder = new MediaRecorder(stream, options);
+          const chunks = [];
+          recorder.addEventListener("dataavailable", (event) => {
+            if (event.data?.size) chunks.push(event.data);
+          });
+
+          const finished = new Promise((resolve, reject) => {
+            recorder.addEventListener("stop", resolve, { once: true });
+            recorder.addEventListener("error", (event) => reject(event.error || new Error("录音失败")), { once: true });
+          });
+
+          const total = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : state.item?.duration / 1000 || 0;
+          const reportProgress = () => {
+            if (settled) return;
+            const elapsed = Math.max(0, video.currentTime || 0);
+            const percent = total ? Math.min(99, Math.round((elapsed / total) * 100)) : 0;
+            const remaining = total ? Math.max(0, Math.ceil(total - elapsed)) : 0;
+            ui.extractLabel.textContent = total ? `正在录制 ${percent}% · 还需 ${remaining} 秒` : "正在录制音轨…";
+            requestAnimationFrame(reportProgress);
+          };
+
+          recorder.start(1000);
+          await video.play();
+          ui.stopExtractBtn.hidden = false;
+          reportProgress();
+          try {
+            wakeLock = await navigator.wakeLock?.request?.("screen");
+          } catch {
+            // Wake Lock is optional; recording still works.
+          }
+
+          const playbackFinished = new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("视频播放超时")), Math.max(60_000, (total + 20) * 1000));
+            video.addEventListener("ended", () => {
+              clearTimeout(timeout);
+              resolve("ended");
+            }, { once: true });
+            video.addEventListener("error", () => {
+              clearTimeout(timeout);
+              reject(new Error("播放视频时出错"));
+            }, { once: true });
+          });
+          const finishReason = await Promise.race([playbackFinished, stopSignal]);
+          if (finishReason === "stopped") video.pause();
+          settled = true;
+          ui.stopExtractBtn.disabled = true;
+          ui.stopExtractLabel.textContent = "正在生成音频…";
+          if (recorder.state !== "inactive") recorder.stop();
+          await finished;
+          if (!chunks.length) throw new Error("没有录到音频数据，这条视频可能本来就没有声音");
+
+          const blob = new Blob(chunks, { type: recorder.mimeType || audio.mime || "audio/webm" });
+          const objectUrl = URL.createObjectURL(blob);
+          state.objectUrls.push(objectUrl);
+          const filename = filenameFor({ title }, audio.extension);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          link.download = filename;
+          document.body.append(link);
+          link.click();
+          link.remove();
+
+          ui.audioPreview.src = objectUrl;
+          ui.audioPlayer.classList.add("visible");
+          ui.extractLabel.textContent = "再次提取并保存";
+          ui.statusBox.classList.remove("visible");
+          toast(`${finishReason === "stopped" ? "已停止录制并保存" : "声音已生成"}：${filename}`);
+          log(`音轨提取完成${finishReason === "stopped" ? "（手动停止）" : ""}：${(blob.size / 1024 / 1024).toFixed(2)} MB，${recorder.mimeType || audio.mime}`);
+        } catch (error) {
+          settled = true;
+          try {
+            if (recorder && recorder.state !== "inactive") recorder.stop();
+          } catch {}
+          const isCrossOrigin = /CORS|taint|origin|Security/i.test(error.message || "");
+          ui.statusBox.classList.add("visible");
+          setError(
+            "浏览器没能提取这段音轨",
+            error.message || "音频处理被浏览器阻止",
+            isCrossOrigin
+              ? "媒体源不允许跨域读取。点击“用已保存的视频提取”：先把视频存到设备，再从相册或文件里选回来，整个提取过程只在本机进行。"
+              : "请保持页面在前台、不要锁屏。也可以先保存视频，再点“用已保存的视频提取”在本机完成。",
+            "AUDIO_EXTRACT_FAILED",
+          );
+          // Keep the preview and local-file fallback reachable after an extraction error.
+          ui.resultCard.classList.add("visible");
+        } finally {
+          state.audioBusy = false;
+          state.audioStop = null;
+          ui.extractBtn.disabled = false;
+          ui.stopExtractBtn.hidden = true;
+          ui.stopExtractBtn.disabled = false;
+          ui.stopExtractLabel.textContent = "停止录制并保存";
+          ui.localPickBtn.disabled = false;
+          ui.clearBtn.disabled = false;
+          $$('input[name="outputMode"]').forEach((radio) => {
+            radio.disabled = false;
+          });
+          if (ui.extractLabel.textContent.startsWith("正在")) ui.extractLabel.textContent = "提取音轨并保存";
+          cleanup();
+        }
+      }
+
+      ui.parseBtn.addEventListener("click", parseLink);
+      ui.input.addEventListener("input", resizeInput);
+      ui.input.addEventListener("keydown", (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") parseLink();
+      });
+      ui.pasteBtn.addEventListener("click", async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text) {
+            toast("剪贴板里没有文字");
+            return;
+          }
+          ui.input.value = text;
+          ui.input.focus();
+          resizeInput();
+          toast("已粘贴分享内容");
+        } catch {
+          ui.input.focus();
+          toast("浏览器没有开放剪贴板读取，请长按输入框粘贴");
+        }
+      });
+      ui.clearBtn.addEventListener("click", () => {
+        ui.input.value = "";
+        ui.input.focus();
+        resizeInput();
+        state.item = null;
+        clearMedia();
+        ui.resultCard.classList.remove("visible");
+        ui.statusBox.classList.remove("visible");
+        ui.emptyState.style.display = "";
+      });
+      $$('input[name="outputMode"]').forEach((radio) => {
+        radio.addEventListener("change", () => setMode(radio.value));
+      });
+      ui.saveRelayBtn.addEventListener("click", async () => {
+        const raw = ui.relayInput.value.trim();
+        const base = cleanBase(raw);
+        if (raw && !base) {
+          toast("请输入完整的 http:// 或 https:// 地址");
+          return;
+        }
+        localStorage.removeItem("shizhen-relay");
+        if (base) localStorage.setItem("shizhen-relay", base);
+        state.item = null;
+        ui.resultCard.classList.remove("visible");
+        ui.emptyState.style.display = "";
+        if (base && !(await checkBackend(base, 5000))) {
+          setRoute(base, false);
+          toast("地址已保存，但健康检查没有通过；解析时会继续尝试");
+        } else {
+          await detectRoute();
+          toast(base ? "解析服务已连接" : "已恢复自动检测");
+        }
+      });
+      ui.extractBtn.addEventListener("click", () => {
+        if (!state.item?.videoUrl || state.item.type !== "video") return;
+        extractAudioFromSource(mediaUrl(state.item.videoUrl), state.item.title);
+      });
+      ui.stopExtractBtn.addEventListener("click", () => state.audioStop?.());
+      ui.localPickBtn.addEventListener("click", () => ui.localVideoInput.click());
+      ui.localVideoInput.addEventListener("change", () => {
+        const file = ui.localVideoInput.files?.[0];
+        if (!file) return;
+        const objectUrl = URL.createObjectURL(file);
+        state.objectUrls.push(objectUrl);
+        extractAudioFromSource(objectUrl, file.name.replace(/\.[^.]+$/, ""), true);
+        ui.localVideoInput.value = "";
+      });
+      window.addEventListener("pagehide", () => {
+        clearMedia();
+      });
+
+      detectRoute();
+    })();
+  </script>
+</body>
+</html>

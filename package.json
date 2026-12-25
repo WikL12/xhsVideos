@@ -1,0 +1,14 @@
+{
+  "name": "xhs-videos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-friendly Xiaohongshu video and audio saving tool with a stateless media relay.",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}
